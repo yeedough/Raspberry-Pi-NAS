@@ -2,7 +2,7 @@
 
 Personal NAS built around a Raspberry Pi 5 (8 GB), running Debian 13 ARM64.
 
-Documentation updated **2026-12-01**, based on progress notes through **2026-11-30** and earlier repository documentation. No new live check of the Pi was performed for this update.
+Documentation updated: **2026-12-01**
 
 ## Current status
 
