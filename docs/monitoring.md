@@ -91,3 +91,9 @@ Restored copies of both databases passed integrity checks, including Kuma's eigh
 - Pi-hole is stopped and excluded from the active Compose setup. It is on hold, along with off-site backup and Ender 3/Klipper integration.
 
 [Back to README](../README.md)
+
+## Backup HDD SMART alert investigation — 2 December 2026
+
+At 05:31 Europe/Istanbul the collector could not read SMART health; Kuma marked the check down at 05:33. Direct diagnostics showed SMART PASSED, zero reallocated/pending/uncorrectable sectors, an earlier passed short self-test and unchanged historical counters. No recent USB or disk I/O errors were found in the inspected kernel logs.
+
+The collector's sleep handling was defective: smartctl exit code 2 also represents an open/identify failure, and the code required an optional JSON power_mode field. It now requests the documented distinct standby exit code 3. Only that code retains a recent verified health result; genuine read errors and missing/stale baselines still fail. Five regression tests passed and the live monitor recovered at 05:40, reporting 35 C. The original raw response was not retained, so standby is the likely trigger, not conclusively proven. The corrected sleep path was tested with simulated responses; natural standby has not yet been observed after this patch.
