@@ -1,52 +1,51 @@
 # Backups and recovery
 
-Documented state as of 2026-11-29. No new backup run or live restore was performed for this documentation update.
+I use encrypted Restic backups on a separate USB disk. The aim is to recover the services and their data without backing up the entire media collection.
 
-## Repository and schedule
+## Schedule and retention
 
 - Backup disk: 500 GB Hitachi, ext4, mounted at `/mnt/backup`.
 - Restic repository: `/mnt/backup/restic-nas`.
-- Schedule: daily at **04:00 Europe/Istanbul**.
-- Retention: **7 daily + 4 weekly snapshots**.
+- Daily backup at **04:00 Europe/Istanbul**.
+- Retention: **7 daily and 4 weekly snapshots**.
 
-The notes record this retention policy, not an independently counted inventory of current snapshots. They do not specify the scheduler unit name or exact retention command.
+## What's included
 
-## Coverage
+- Jellyfin settings and database.
+- NAS configuration.
+- Nextcloud application, data and SQL export.
+- Monitoring, homepage and printer-service configuration, including the credentials needed for recovery.
+- Homepage source and relevant systemd units.
+- Consistent snapshots of the Uptime Kuma and leaderboard databases.
 
-| Included | Excluded |
-| --- | --- |
-| Jellyfin settings and database | Movies |
-| NAS configuration | Other personal directories |
-| Nextcloud application and data | A complete image of the primary disk |
-| Nextcloud SQL export | |
+Movies and other personal directories are excluded. This is a selected-data backup, not a full image of the primary disk. Capacity depends on the selected data and retained versions.
 
-This is a selected-data backup. The 500 GB destination cannot be assumed to accommodate a fully occupied 1 TB source; actual backup capacity depends on the selected data and retained versions.
+## Keeping the data consistent
 
-## Consistency
+Nextcloud is offline during its backup so its files and SQL export describe the same application state.
 
-Nextcloud is offline during its consistent backup. The backup includes its files and SQL export, providing both parts needed for recovery. Keeping the application offline during capture prevents application writes from changing its state during that backup window.
+The extra backup step captures the Kuma and leaderboard SQLite databases through the online backup API, then runs `PRAGMA integrity_check`. Copying live database files alone could miss transactions still in the WAL.
 
-The notes do not specify the exact stop/export/copy/restart sequence or Jellyfin database capture procedure. Consult the installed backup implementation before changing that workflow.
+The expanded backup has completed successfully, with Nextcloud and Jellyfin resuming afterward.
 
-## Restore evidence
+## Recovery checks
 
-The documented restore test passed for:
+Recovery checks cover an uploaded file, a SQL import containing user/file metadata, and restored copies of the Kuma and leaderboard databases. Both restored SQLite databases passed integrity checks; Kuma's eight monitors and notification assignments were present.
 
-- An uploaded file.
-- A SQL import with user and file metadata.
+A complete replacement-host recovery is still a separate exercise.
 
-This validates those tested recovery steps. It does not establish that a complete replacement-host restore has been performed.
+## Restoring
 
-## Recovery instructions
+The private recovery runbook on the backup disk contains the full procedure. Keep the repository password and recovery key protected.
 
-The local recovery runbook is `/mnt/backup/RESTORE.txt`. The recovery key is also on the backup disk. Use that runbook for the actual restore procedure; this page does not reproduce credentials or invent restore commands.
+Restore to a temporary location first and validate the data before replacing anything live. Stop the affected service before replacing its database, restore matching configuration and permissions, and avoid mixing a restored SQLite database with old WAL/SHM sidecars.
 
-Before a future recovery drill, inspect the runbook and repository access, select the intended snapshot, and restore into an isolated destination for validation before replacing live data.
+See [monitoring recovery](monitoring.md#local-backup-and-recovery) for the Kuma and leaderboard paths.
 
-## Remaining work
+## What remains
 
-Add an off-site backup. The current backup disk is directly connected to the same Pi, so it remains in the same physical location as the primary disk.
+The backup disk is attached to the same Pi and shares the same physical location. Off-site backup is on hold until I choose a destination.
 
-Long-term USB and power reliability still needs testing, including during backup activity. Review [USB storage](usb-storage.md) for the known reset and workaround.
+I also want longer USB and power tests during backup activity. See [USB storage](usb-storage.md) for the earlier reset and driver workaround.
 
 [Back to README](../README.md)
