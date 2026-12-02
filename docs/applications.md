@@ -1,49 +1,41 @@
 # Applications and access
 
-Documentation updated 2026-12-01 from progress notes through 2026-11-30. No new live service check was performed for this update.
+I keep file storage and administration private on Tailscale, with only the homepage exposed through Funnel.
 
 ## Jellyfin
 
-Jellyfin is running. Protected startup and a reboot test passed.
+Jellyfin stores its settings and cache on the primary HDD. Media lives at `/mnt/storage/jellyfin/media` and is mounted read-only as `/media`.
 
-- Compose file location is maintained in private local operational notes.
-- Host media: `/mnt/storage/jellyfin/media`, mounted read-only as `/media`.
-- Persistent settings and cache are under `/mnt/storage/jellyfin`.
-- Local playback was tested during initial setup; Direct Play versus transcoding remains unverified.
-- Jellyfin settings and database are backed up; movies are excluded.
+Startup goes through a systemd storage guard so Jellyfin does not start against a missing or incorrect mount. Protected startup works across a reboot. See [storage protection](storage-protection.md) for service commands.
 
-Use the private connection notes for the web address. See [storage protection](storage-protection.md) for service commands.
+Local playback works; checking Direct Play versus transcoding is still on my list. Backups include settings and the database, but exclude movies.
 
 ## Nextcloud
 
-Nextcloud 34.0.6 is installed with PostgreSQL and Redis. Data resides on the primary HDD. HTTPS access uses the NAS Tailscale hostname and requires Tailscale access.
+Nextcloud 34.0.6 uses PostgreSQL and Redis, with application data on the primary HDD. HTTPS access requires Tailscale.
 
-Both startup storage checks and periodic checks are installed. Simulated missing storage successfully stopped Nextcloud.
+Like Jellyfin, it has startup storage checks and a periodic watcher. Both applications stop when a simulated missing-storage condition is detected.
 
-Nextcloud is taken offline during its consistent backup, which includes application/data files and a SQL export. File restoration and SQL import with user/file metadata passed testing. See [backups and recovery](backups.md).
+Nextcloud is taken offline for its backup so the files and SQL export stay consistent. File recovery and SQL import have been tested.
 
-Remaining work:
+Next up: check startup after a planned reboot and configure client syncing.
 
-1. Test Nextcloud after a planned reboot.
-2. Configure client syncing.
+## Homepage and printer status
 
-The public documentation intentionally omits credentials and the private Tailscale hostname. Use local connection notes for those details.
+The homepage runs as `nas-homepage` and is published through Tailscale Funnel. It includes a leaderboard and a printer-status view.
 
-## Public homepage and printer monitoring
+The `nas-printers` service starts at boot and reads two printers through Bambu Cloud. The public view is limited to model, state, progress, remaining minutes and freshness. Filenames, serial numbers, credentials and printer controls stay out of that interface.
 
-The homepage is served through Tailscale Funnel. Nextcloud remains private and requires Tailscale access. Connection URLs are kept in private local notes.
+Monitoring credentials use a root-only file supplied through systemd credentials. Status mapping, stale-data handling and privacy checks are covered; active-print behavior still needs checking.
 
-The homepage runs as `nas-homepage`; printer monitoring runs as `nas-printers` and is enabled at boot. Two printers are monitored through Bambu Cloud, and both reported idle during verification.
+The homepage and printer-monitoring source are not included in this repository yet.
 
-The public status interface exposes only printer model, state, progress, remaining minutes and freshness. It does not expose printer controls, serial numbers, filenames or credentials. Monitoring credentials are stored in a root-only file and supplied through systemd credentials; temporary transfer copies were removed.
+## Monitoring
 
-Status mapping, stale-data handling and privacy tests passed. Active-print behavior still needs validation. Homepage and printer-monitoring source remain local and have not been published to this repository.
+Uptime Kuma provides a private dashboard for application, storage, backup and printer-service checks. Email notifications and SMART monitoring are configured. See [monitoring and alerts](monitoring.md) for the checks and their limits.
 
-## Network and hardware context
+## Network and storage
 
-SSH and Tailscale are documented as working. Earlier documentation records Wi-Fi networking; wired Gigabit migration remains pending. Do not infer that off-site access or every client has been tested simply because Tailscale is running.
-
-The NAS is a Raspberry Pi 5 with 8 GB RAM, Debian 13 ARM64 and a 64 GB microSD for the OS and Docker engine. Application data belongs on the primary HDD.
+The Pi currently uses Wi-Fi; wired Gigabit networking is planned. SSH and private application access use Tailscale. Application data belongs on the primary HDD, while the microSD holds the OS and Docker engine.
 
 [Back to README](../README.md)
-
