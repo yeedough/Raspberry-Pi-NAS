@@ -1,46 +1,50 @@
 # Raspberry Pi NAS
 
-Personal NAS built around a Raspberry Pi 5 (8 GB), running Debian 13 ARM64.
+My home NAS, built around a Raspberry Pi 5. I use it for media streaming, private file storage, a small public homepage and printer status monitoring.
 
-Documentation updated: **2026-12-02**
+This repository documents the setup, the choices behind it and what I want to improve next. Deployment scripts and application source are not included yet.
 
-## Current status
+## The setup
 
-| Component | Documented status |
+| Hardware | Role |
 | --- | --- |
-| SSH and Tailscale | Working |
-| Primary storage | 1 TB Seagate HDD, ext4, mounted at `/mnt/storage` |
-| Backup storage | 500 GB Hitachi HDD, ext4, mounted at `/mnt/backup` |
-| Jellyfin | Running; protected startup and reboot test passed |
-| Nextcloud 34.0.6 | Installed with PostgreSQL and Redis; data on the primary HDD; HTTPS access requires Tailscale |
-| Public homepage | Served through Tailscale Funnel; Nextcloud remains private |
-| Printer monitoring | Two printers monitored through Bambu Cloud; service enabled at boot; both reported idle during verification |
-| Storage protection | Startup drive-identity/write checks and periodic storage checks for both applications; simulated missing storage stopped both |
-| Backups | Daily at 04:00 Europe/Istanbul; 7 daily + 4 weekly snapshots; file, SQL, Kuma and leaderboard restore checks passed |
-| Monitoring | Uptime Kuma: eight checks with Gmail alerts; dashboard restricted to Tailscale |
-| Disk health | Both HDDs monitored by smartd; short self-tests passed; weekly tests scheduled |
+| Raspberry Pi 5, 8 GB RAM | Debian 13 ARM64, Docker and systemd services |
+| 64 GB microSD | Operating system and Docker engine |
+| 1 TB Seagate HDD | Application data and media, formatted as ext4 |
+| 500 GB Hitachi HDD | Local encrypted Restic backups, formatted as ext4 |
 
-## Documentation
+Both disks connect over USB. A driver workaround addresses earlier storage timeouts, while startup guards keep applications from writing to the wrong disk when a mount is missing.
 
-- [USB storage and UAS workaround](docs/usb-storage.md): why the workaround exists, what the kernel option means, how to inspect the active driver, and remaining reliability concerns.
-- [Storage protection and service management](docs/storage-protection.md): startup guards, periodic checks, systemd commands and test coverage.
-- [Applications and access](docs/applications.md): Jellyfin, Nextcloud, data placement and network context.
-- [Backups and recovery](docs/backups.md): schedule, retention, included/excluded data, consistency, restore evidence and the local recovery runbook.
+## What I've built
 
-- [Monitoring and alerts](docs/monitoring.md): health checks, Gmail notifications, SMART schedules, dashboard access, backup recovery and deferred work.
+- **Media streaming:** Jellyfin, with media mounted read-only and storage checks before startup.
+- **Private files:** Nextcloud with PostgreSQL and Redis, accessed over Tailscale HTTPS.
+- **Public homepage:** served through Tailscale Funnel, with a leaderboard and limited printer status.
+- **Printer monitoring:** two printers connected through Bambu Cloud. The public page shows status without exposing filenames, serial numbers or controls.
+- **Backups:** daily encrypted Restic snapshots, keeping seven daily and four weekly copies. These cover application data and configuration, including consistent database snapshots; movies are excluded.
+- **Health monitoring:** eight Uptime Kuma checks with email alerts, plus SMART monitoring and weekly disk self-tests. The dashboard stays private on Tailscale.
 
-## Important limits
+## How it works
 
-Both disks are directly USB-connected. The UAS workaround is active, but one reset occurred when the backup disk was connected. Sustained USB and power reliability remains unverified.
+- [Applications and access](docs/applications.md)
+- [USB storage and the UAS workaround](docs/usb-storage.md)
+- [Storage protection and service management](docs/storage-protection.md)
+- [Backups and recovery](docs/backups.md)
+- [Monitoring and alerts](docs/monitoring.md)
 
-Nextcloud is offline during its consistent backup. Backups include Jellyfin settings/database, NAS configuration, Nextcloud application/data plus SQL export, monitoring configuration, homepage/printer configuration, and consistent Kuma/leaderboard database snapshots; movies and other personal directories are excluded. Off-site backup and Pi-hole are deferred by request. WhatsApp alerts remain unconfigured.
+## What I'm working on next
 
-## Next steps
+- Check Nextcloud startup after a reboot and set up client syncing.
+- Run longer storage and backup tests with both USB disks connected.
+- Check the printer status page during an active print.
+- Confirm Jellyfin Direct Play and move to wired Gigabit networking.
 
-1. Test Nextcloud after a planned reboot.
-2. Configure Nextcloud client syncing.
-3. Verify long-term USB and power reliability with both drives connected.
-4. Revisit off-site backup when a destination is chosen.
-5. Validate printer status during an active print.
-6. Complete earlier outstanding checks for Jellyfin Direct Play and wired Gigabit networking.
+Off-site backups are on hold until I choose a destination. Pi-hole and Ender 3/Klipper integration are also on hold; WhatsApp alerts are not configured.
 
+## Known limitations
+
+The backup disk lives beside the primary disk, so it does not protect against loss of the whole setup. Backups cover selected data, not a full disk image.
+
+Storage guards reduce the risk of writing to a missing mount, but cannot fix USB or power problems. Long-term reliability still needs testing.
+
+Monitoring runs on the Pi itself. It cannot send an alert if the Pi loses power or internet access, and its local HTTPS check does not independently verify public access from outside the network.
