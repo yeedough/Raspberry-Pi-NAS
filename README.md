@@ -34,7 +34,7 @@ Both disks connect over USB. A driver workaround addresses earlier storage timeo
 
 ## What I'm working on next
 
-- Check Nextcloud startup after a reboot and set up client syncing.
+- Test both applications after reboot with the new LAN readiness check, then set up Nextcloud client syncing.
 - Run longer storage and backup tests with both USB disks connected.
 - Check the printer status page during an active print.
 - Confirm Jellyfin Direct Play and move to wired Gigabit networking.
