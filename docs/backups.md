@@ -26,7 +26,9 @@ Nextcloud is offline during its backup so its files and SQL export describe the 
 
 The extra backup step captures the Kuma and leaderboard SQLite databases through the online backup API, then runs `PRAGMA integrity_check`. Copying live database files alone could miss transactions still in the WAL.
 
-The expanded backup has completed successfully, with Nextcloud and Jellyfin resuming afterward.
+If Nextcloud is down when the backup starts, the job fails because it cannot make a consistent SQL export. After restoring Nextcloud, I can rerun the missed job with `sudo systemctl start nas-backup.service`. The daily schedule stays in place.
+
+I verified this recovery path after a startup failure. The rerun created a new Restic snapshot, the repository check passed, and both applications responded afterward. Backup coverage of the new LAN readiness helper and systemd drop-ins still needs verification.
 
 ## Recovery checks
 
