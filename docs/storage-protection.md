@@ -10,6 +10,12 @@ Both Jellyfin and Nextcloud have UUID/write-check startup guards and periodic st
 
 Jellyfin's startup check validates the exact mount, expected UUID, ext4 filesystem, and a temporary write followed by fsync. Its systemd service depends on Docker, network readiness and the HDD mount, and stops with mount loss. A periodic watcher checks approximately once a minute.
 
+## Waiting for the LAN address
+
+Wi-Fi can obtain its address after systemd reaches `network-online.target`. Jellyfin and Nextcloud bind their published LAN ports to a specific address, so both units now run a startup check that waits up to two minutes for that address to become bindable. If the wait expires, systemd records a startup error. The existing storage checks also run before Docker Compose starts.
+
+Both applications started successfully with the new check installed. A reboot test with this configuration is still pending.
+
 ## Jellyfin components
 
 | Installed path | Purpose |
@@ -55,6 +61,6 @@ findmnt /mnt/storage
 
 ## Limits and next steps
 
-Nextcloud still needs its planned reboot test. Physical USB failure behavior remains unverified. Periodic checks have a detection delay, and blocked kernel I/O can delay shutdown. These guards do not replace backups or resolve the underlying USB reliability issue.
+Both applications still need a reboot test with the LAN readiness check. Physical USB failure behavior remains unverified. Periodic checks have a detection delay, and blocked kernel I/O can delay shutdown. These guards do not replace backups or resolve the underlying USB reliability issue.
 
 [Back to README](../README.md)
